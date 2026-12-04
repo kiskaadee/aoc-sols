@@ -1,5 +1,5 @@
 raw/
-.env/
+.env
 .direnv/
 website/site/
 website/.cache/
