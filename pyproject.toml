@@ -5,19 +5,14 @@ requires-python = ">=3.14"
 dependencies = []
 
 [dependency-groups]
-dev = [
-    "pre-commit>=4.7.0",
-    "pyright>=1.1.414",
-    "pytest>=9.2.0",
-    "ruff>=0.17.6",
-]
+dev = ["pre-commit>=4.7.0", "pyright>=1.1.414", "pytest>=9.2.0", "ruff>=0.17.6"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.ruff]
-include = ["solutions/*.py", "tests/*.py", "tools/*.py"]
+src = ["solutions", "tests", "tools"]
 extend-exclude = [".venv", "raw", ".internal", "website"]
 
 [tool.pyright]
