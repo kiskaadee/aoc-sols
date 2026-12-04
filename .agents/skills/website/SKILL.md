@@ -2,7 +2,7 @@
 name: AoC Website Entry
 description: >-
     Draft or revise a public Advent of Code 2026 website entry under website/content from author's private notes.
-    Enforces the AoC content policy: no puzzle text, no inputes, own-words summary, source link, and Eric Wastl attribution.
+    Enforces the AoC content policy: no puzzle text, no inputs, own-words summary, source link, and Eric Wastl attribution.
 ---
 
 # AoC website entry
@@ -21,7 +21,7 @@ description: >-
 ## Hard rules (AoC FAQ)
 - Never copy puzzle text, examples or diagrams from `raw/` or `adventofcode.com`. 
 - Write a summary in your own words (<= 150 words)
-- Never include personal inputes or anything derived from them.
+- Never include personal inputs or anything derived from them.
 - Always link the source: `https://adventofcode.com/2026/day/<n>`.
 - Always attribute: "Advent of Code is created by Eric Wastl."
 - Do not imitate AoC branding/layout/naming; this is a personal notes site.
@@ -58,7 +58,7 @@ Sections, in order:
 4. Show the diff and stop for author review before committing.
 
 ## Refuse
-If asked to paste puzzle statements, examples, or inputs, refuce and offer an own-words summary + the source link
+If asked to paste puzzle statements, examples, or inputs, refuse and offer an own-words summary + the source link
 
 
 
