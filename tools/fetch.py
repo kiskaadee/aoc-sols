@@ -1,11 +1,15 @@
 import argparse
 import os
+import re
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
+from bs4 import BeautifulSoup
 from dotenv import load_dotenv
+from markdownify import markdownify
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,12 +117,42 @@ def _validate_target_path(path: Path, force: bool) -> None:
 
 
 def write_file(path: Path, content: str) -> None:
-    # _validate_target_path(path, force)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
     except OSError as exc:
         raise WriteError(f"Failed to write {path}: {exc}") from exc
+
+
+def _process_html(content: requests.Response, config: FetchConfig) -> str:
+    soup = BeautifulSoup(content.text, "html.parser")
+    articles = soup.find_all("article", class_="day-desc")
+    now_utc = datetime.now(UTC).isoformat()
+
+    if not articles:
+        raise FetchError("No puzzle description found in response.")
+
+    h2 = articles[0].find("h2")
+    if not h2:
+        raise FetchError("Puzzle title (h2) not found in day-desc article.")
+    raw_title = h2.get_text(strip=True)
+    h2.decompose()
+    match = re.search(r"---\s*Day \d+:\s*(.*?)\s*---", raw_title)
+    title = match.group(1) if match else raw_title or f"Day {config.day}."
+
+    md = "\n\n".join(markdownify(str(art), heading_style="ATX") for art in articles)
+
+    header = f"""# {title} (Day {config.day}, {config.year})
+
+Source: https://adventofcode.com/{config.year}/day/{config.day};
+
+Retrieved-At: {now_utc}
+
+## Problem Statement
+
+"""
+
+    return header + md
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -152,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     puzzle_url: str = f"{base_url}/{config.year}/day/{config.day}"
     try:
         puzzle_response = fetch_content(puzzle_url, session_token)
-        # todo: convert raw HTML to markdown
+        puzzle_desc = _process_html(puzzle_response, config=config)
         input_response = (
             fetch_content(f"{puzzle_url}/input", session_token)
             if config.fetch_input
@@ -161,12 +195,10 @@ def main(argv: list[str] | None = None) -> int:
     except FetchError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
-    # print("puzzle:", len(puzzle_response.text))
 
     try:
-        write_file(desc_path, puzzle_response.text)
+        write_file(desc_path, puzzle_desc)
         if input_path is not None and input_response is not None:
-            # print("input: ", len(input_response.text))
             write_file(input_path, input_response.text)
 
     except WriteError as exc:
