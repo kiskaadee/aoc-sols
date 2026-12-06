@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
@@ -17,6 +18,10 @@ class FetchConfig:
 
 class FetchError(Exception):
     """Domain error for failed Advent of Code HTTP fetches."""
+
+
+class WriteError(Exception):
+    """Domain error for failed filesystem write operations"""
 
 
 def parse_args(argv: list[str] | None = None) -> FetchConfig:
@@ -99,6 +104,23 @@ def fetch_content(url: str, token: str) -> requests.Response:
     return response
 
 
+def _validate_target_path(path: Path, force: bool) -> None:
+    if path.exists() and not force:
+        raise WriteError(
+            f"The path {path} already exists in the file system. "
+            "Use the `--force` option to overwrite files."
+        )
+
+
+def write_file(path: Path, content: str) -> None:
+    # _validate_target_path(path, force)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    except OSError as exc:
+        raise WriteError(f"Failed to write {path}: {exc}") from exc
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point"""
 
@@ -108,17 +130,29 @@ def main(argv: list[str] | None = None) -> int:
         session_token = get_session_token()
     except OSError as e:
         print(
-            f"""Error initializing environment: {e}
-Ensure you have a .env file in your project root containing:
-    `AOC_SESSION=your_session_cookie_here`
-"""
+            f"Error initializing environment: {e} "
+            "Ensure you have a .env file in your project root containing `AOC_SESSION`",
+            file=sys.stderr,
         )
+        return 1
+
+    puzzle_slug = f"{config.year}/day{config.day:02d}"
+    desc_path = Path("raw") / f"{puzzle_slug}.md"
+    input_path = Path("inputs") / f"{puzzle_slug}.txt" if config.fetch_input else None
+
+    try:
+        _validate_target_path(desc_path, force=config.force)
+        if input_path is not None:
+            _validate_target_path(input_path, force=config.force)
+    except WriteError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     base_url = "https://adventofcode.com"
     puzzle_url: str = f"{base_url}/{config.year}/day/{config.day}"
     try:
         puzzle_response = fetch_content(puzzle_url, session_token)
+        # todo: convert raw HTML to markdown
         input_response = (
             fetch_content(f"{puzzle_url}/input", session_token)
             if config.fetch_input
@@ -127,9 +161,18 @@ Ensure you have a .env file in your project root containing:
     except FetchError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
-    print("puzzle:", len(puzzle_response.text))
-    if input_response is not None:
-        print("input: ", len(input_response.text))
+    # print("puzzle:", len(puzzle_response.text))
+
+    try:
+        write_file(desc_path, puzzle_response.text)
+        if input_path is not None and input_response is not None:
+            # print("input: ", len(input_response.text))
+            write_file(input_path, input_response.text)
+
+    except WriteError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
     return 0
 
 
