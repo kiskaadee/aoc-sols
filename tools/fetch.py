@@ -15,6 +15,10 @@ class FetchConfig:
     force: bool = False
 
 
+class FetchError(Exception):
+    """Domain error for failed Advent of Code HTTP fetches."""
+
+
 def parse_args(argv: list[str] | None = None) -> FetchConfig:
     parser = argparse.ArgumentParser(
         prog="fetch",
@@ -71,7 +75,28 @@ def fetch_content(url: str, token: str) -> requests.Response:
         "Cookie": f"session={token}",
     }
 
-    return requests.get(url, headers=headers, timeout=10)
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        status = (
+            exc.response.status_code if exc.response is not None else "unknown error"
+        )
+        if status in (400, 500) and url.endswith("/input"):
+            raise FetchError(
+                f"HTTP {status} for {url}: `AOC_SESSION` token may be invalid or expired."
+            ) from exc
+        if status == 404:
+            raise FetchError(
+                f"HTTP 404 for {url}: puzzle not found or not unlocked yet."
+            ) from exc
+        raise FetchError(f"HTTP {status} while fetching {url}.") from exc
+    except requests.Timeout as exc:
+        raise FetchError(f"Request timed out after 10s for {url}.") from exc
+    except requests.RequestException as exc:
+        raise FetchError(f"Network error while fetching {url}: {exc}") from exc
+
+    return response
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -90,30 +115,21 @@ Ensure you have a .env file in your project root containing:
         )
         return 1
 
-    print(f"Session token loaded (len={len(session_token)})")
-
     base_url = "https://adventofcode.com"
     puzzle_url: str = f"{base_url}/{config.year}/day/{config.day}"
-    desc_path: str = f"raw/{config.year}/day{config.day:02d}.md"
-
-    puzzle_response = fetch_content(puzzle_url, session_token)
-    print(f"""Puzzle:
-    STATUS: {puzzle_response.status_code}
-    LEN: {len(puzzle_response.text)}
-    PATH: {desc_path}
-        """)
-
-    if config.fetch_input:
-        input_url = f"{base_url}/{config.year}/day/{config.day}/input"
-        input_path = f"inputs/{config.year}/day{config.day:02d}.txt"
-        input_response = fetch_content(input_url, session_token)
-        print(f"""Inputs:
-    URL: {input_url}
-    STATUS: {input_response.status_code}
-    LEN: {len(input_response.text)}
-    PATH: {input_path}
-        """)
-
+    try:
+        puzzle_response = fetch_content(puzzle_url, session_token)
+        input_response = (
+            fetch_content(f"{puzzle_url}/input", session_token)
+            if config.fetch_input
+            else None
+        )
+    except FetchError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print("puzzle:", len(puzzle_response.text))
+    if input_response is not None:
+        print("input: ", len(input_response.text))
     return 0
 
 
