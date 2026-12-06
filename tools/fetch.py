@@ -3,6 +3,7 @@ import os
 import sys
 from dataclasses import dataclass
 
+import requests
 from dotenv import load_dotenv
 
 
@@ -54,22 +55,23 @@ def parse_args(argv: list[str] | None = None) -> FetchConfig:
     )
 
 
-def get_session() -> str:
+def get_session_token() -> str:
     """Load and validate the Advent of Code session token."""
     load_dotenv()
-    session = os.getenv("AOC_SESSION", "").strip()
+    session_token = os.getenv("AOC_SESSION", "").strip()
 
-    if not session:
-        # print(
-        #     """
-        #     Error: AOC_SESSION is missing or empty.
-        #     Ensure you have a .env file in your project root containing:
-        #         AOC_SESSION=your_session_cookie_here,
-        #     """,
-        #     file=sys.stderr,
-        # )
+    if not session_token:
         raise OSError("Required environment variable `AOC_SESSION` missing or empty.")
-    return session
+    return session_token
+
+
+def fetch_content(url: str, token: str) -> requests.Response:
+    headers = {
+        "User-Agent": "https://github.com/kiskaadee/aoc-sols; by kiskaadee (fcortesbio@gmail.com)",
+        "Cookie": f"session={token}",
+    }
+
+    return requests.get(url, headers=headers, timeout=10)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,35 +80,40 @@ def main(argv: list[str] | None = None) -> int:
     config = parse_args(argv)
 
     try:
-        session = get_session()
+        session_token = get_session_token()
     except OSError as e:
         print(
-            f"Error initializing environment: {e}"
-            "Ensure you have a .env file in your project root containing:"
-            "AOC_SESSION=your_session_cookie_here"
+            f"""Error initializing environment: {e}
+Ensure you have a .env file in your project root containing:
+    `AOC_SESSION=your_session_cookie_here`
+"""
         )
         return 1
 
-    print(f"Session loaded (len={len(session)})")
+    print(f"Session token loaded (len={len(session_token)})")
 
     base_url = "https://adventofcode.com"
     puzzle_url: str = f"{base_url}/{config.year}/day/{config.day}"
     desc_path: str = f"raw/{config.year}/day{config.day:02d}.md"
-    input_url: str = (
-        f"{base_url}/{config.year}/day/{config.day}/input"
-        if config.fetch_input
-        else "N/A"
-    )
-    input_path: str = (
-        f"inputs/{config.year}/day{config.day:02d}.txt" if config.fetch_input else "N/A"
-    )
 
-    print(f"""
-        Puzzle URL: {puzzle_url},
-        Description path: {desc_path}
-        Input URL: {input_url}
-        Input path: {input_path}
+    puzzle_response = fetch_content(puzzle_url, session_token)
+    print(f"""Puzzle:
+    STATUS: {puzzle_response.status_code}
+    LEN: {len(puzzle_response.text)}
+    PATH: {desc_path}
         """)
+
+    if config.fetch_input:
+        input_url = f"{base_url}/{config.year}/day/{config.day}/input"
+        input_path = f"inputs/{config.year}/day{config.day:02d}.txt"
+        input_response = fetch_content(input_url, session_token)
+        print(f"""Inputs:
+    URL: {input_url}
+    STATUS: {input_response.status_code}
+    LEN: {len(input_response.text)}
+    PATH: {input_path}
+        """)
+
     return 0
 
 
