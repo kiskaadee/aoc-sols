@@ -18,6 +18,7 @@ class FetchConfig:
     year: int = 2026
     fetch_input: bool = False
     force: bool = False
+    update: bool = False
 
 
 class FetchError(Exception):
@@ -54,6 +55,11 @@ def parse_args(argv: list[str] | None = None) -> FetchConfig:
         action="store_true",
         help="Overwrite existing fetched files",
     )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Update the puzzle description once Part Two is unlocked.",
+    )
 
     ns = parser.parse_args(argv)
 
@@ -65,6 +71,7 @@ def parse_args(argv: list[str] | None = None) -> FetchConfig:
         year=ns.year,
         fetch_input=ns.input,
         force=ns.force,
+        update=ns.update,
     )
 
 
@@ -132,6 +139,11 @@ def _process_html(content: requests.Response, config: FetchConfig) -> str:
     if not articles:
         raise FetchError("No puzzle description found in response.")
 
+    if config.update and len(articles) < 2:
+        raise FetchError(
+            f"Part Two is not available yet for Day {config.day} ({config.year})."
+        )
+
     h2 = articles[0].find("h2")
     if not h2:
         raise FetchError("Puzzle title (h2) not found in day-desc article.")
@@ -139,6 +151,14 @@ def _process_html(content: requests.Response, config: FetchConfig) -> str:
     h2.decompose()
     match = re.search(r"---\s*Day \d+:\s*(.*?)\s*---", raw_title)
     title = match.group(1) if match else raw_title or f"Day {config.day}."
+
+    for extra_article in articles[1:]:
+        extra_h2 = extra_article.find("h2")
+        if extra_h2:
+            cleaned = re.sub(
+                r"^---\s*(.*?)\s*---$", r"\1", extra_h2.get_text(strip=True)
+            )
+            extra_h2.string = cleaned
 
     md = "\n\n".join(markdownify(str(art), heading_style="ATX") for art in articles)
 
@@ -175,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     input_path = Path("inputs") / f"{puzzle_slug}.txt" if config.fetch_input else None
 
     try:
-        _validate_target_path(desc_path, force=config.force)
+        _validate_target_path(desc_path, force=config.force or config.update)
         if input_path is not None:
             _validate_target_path(input_path, force=config.force)
     except WriteError as exc:
