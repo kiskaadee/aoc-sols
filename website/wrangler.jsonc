@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "advcode-site",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "routes": [
+    {
+      "pattern": "roadtotech.me/advcode",
+      "zone_name": "roadtotech.me",
+    },
+    {
+      "pattern": "roadtotech.me/advcode/*",
+      "zone_name": "roadtotech.me",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+    },
+  },
+}

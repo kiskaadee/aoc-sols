@@ -1,0 +1,38 @@
+---
+import { getCollection, render } from "astro:content";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("aoc2026");
+  return entries.map((entry) => ({
+    params: { day: String(entry.data.day).padStart(2, "0") },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const dayLabel = String(entry.data.day).padStart(2, "0");
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="icon" href={`${base}favicon.ico`} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>Day {dayLabel}: {entry.data.title} — AoC 2026</title>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href={base}>← All Days</a>
+      </nav>
+      <article>
+        <h1>Day {dayLabel}: {entry.data.title}</h1>
+        <Content />
+      </article>
+    </main>
+  </body>
+</html>

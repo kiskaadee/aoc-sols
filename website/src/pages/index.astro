@@ -1,0 +1,43 @@
+---
+import { getCollection } from "astro:content";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const entries = (await getCollection("aoc2026")).sort(
+  (a, b) => a.data.day - b.data.day,
+);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="icon" href={`${base}favicon.ico`} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>Advent of Code 2026 Notes</title>
+  </head>
+  <body>
+    <main>
+      <h1>Advent of Code 2026</h1>
+      <p>Personal notes and solutions. Advent of Code is created by Eric Wastl.</p>
+      {
+        entries.length === 0 ? (
+          <p>No entries published yet.</p>
+        ) : (
+          <ul>
+            {entries.map((entry) => {
+              const daySlug = String(entry.data.day).padStart(2, "0");
+              return (
+                <li>
+                  <a href={`${base}26/${daySlug}`}>
+                    Day {daySlug}: {entry.data.title}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+    </main>
+  </body>
+</html>
