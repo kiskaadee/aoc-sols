@@ -1,5 +1,6 @@
 import sys
-from pathlib import Path
+
+from solutions import set_input
 
 
 def count_frequencies(sample: list[int]) -> dict[int, int]:
@@ -26,7 +27,7 @@ def list_product(numbers: list[int]) -> int:
 
 
 if __name__ == "__main__":
-    input_path: Path = Path("inputs/2026/") / "day01.txt"
+    input_path = set_input("day01.txt")
     with open(input_path, "r") as file:
         numbers = [int(line.strip()) for line in file if line.strip()]
         frequencies = count_frequencies(numbers)

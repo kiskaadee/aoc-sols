@@ -1,4 +1,7 @@
+import sys
 from math import isqrt
+
+from solutions import set_input
 
 
 def _node_from_line(line: str) -> tuple[int, set[int]]:
@@ -55,3 +58,11 @@ def find_center(graph: dict[int, set[int]]) -> int:
 
 if __name__ == "__main__":
     print("Hello from the Airfield!")
+    input_path = set_input(filename="day06.txt")
+
+    with open(input_path, "r") as file:
+        # Part 1: What is the ID of the light exactly in the middle of the grid?
+        # print(file.read())
+        ls_graph = resolve_graph(manual=file.read())
+        middle_light_id = find_center(ls_graph)
+        print(f"Middle light ID: {middle_light_id}", file=sys.stdout)
