@@ -1,4 +1,4 @@
-from solutions.days.day06 import resolve_graph
+from solutions.days.day06 import find_center, resolve_graph
 
 sample_string1 = """
 7-8
@@ -23,3 +23,7 @@ def test_resolve_graph() -> None:
         8: {3, 6, 7},
         9: {2, 4, 6},
     }
+
+
+def test_find_center() -> None:
+    assert find_center(resolve_graph(sample_string1)) == 6

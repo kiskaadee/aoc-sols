@@ -1,3 +1,6 @@
+from math import isqrt
+
+
 def _node_from_line(line: str) -> tuple[int, set[int]]:
     """Parses a manual entry and returns a tuple representing a node, and connected edges"""
     node_part, edges_part = line.strip().split("-", maxsplit=1)
@@ -31,23 +34,24 @@ def resolve_graph(manual: str) -> dict[int, set[int]]:
     return graph
 
 
-# def resolve_graph(manual: str) -> LSGraph:
-#     if not manual:
-#         raise ValueError("Instructions manual cannot be empty")
-#     graph: list[LSNode] = []
-#
-#     manual_lines = sorted(manual.strip().splitlines())
-#
-#     for line in manual_lines:
-#         node = resolve_node_from_line(line)
-#         # to-do: here is the real bottleneck,
-#         # say: line "7-8,9,10"; I have to:
-#             # 1) evaluate if 7 is already an existing node,
-#             # 2) evaluate if 8, 9, and 10 are edges of node 7,
-#             # 3) evaluate whether 7 is already an edge of nodes 8, 9 and 10;
-#         # this implementation also sucks because I cannot easily check whether
-#         # a node root exists from a number without implementing a custom method, right?
-#     return LSGraph(nodes_list=graph)
-#
+def find_center(graph: dict[int, set[int]]) -> int:
+    """Diagonal traversal through the grid to find the ID of the central node"""
+    size = len(graph)
+    if not graph:
+        raise ValueError("Graph cannot be empty.")
+    if size == 1:
+        return next(iter(graph))
+    steps = (isqrt(size) - 1) // 2
+    current = next(node for node, edges in graph.items() if len(edges) == 2)
+    visited = {current}
+
+    for _ in range(steps):
+        a, b = graph[current] - visited
+        visited |= {a, b}
+        (current,) = (graph[a] & graph[b]) - {current}
+
+    return current
+
+
 if __name__ == "__main__":
     print("Hello from the Airfield!")
